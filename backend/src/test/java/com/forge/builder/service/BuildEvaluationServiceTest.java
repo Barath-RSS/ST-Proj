@@ -17,6 +17,65 @@ import static org.mockito.Mockito.when;
 
 class BuildEvaluationServiceTest {
     @Test
+    void differentCoreComponentsProduceDifferentScoresAndFps() {
+        ComponentPartRepository repository = mock(ComponentPartRepository.class);
+        when(repository.findAllByCategoryOrderByBenchmarkScoreDesc(any())).thenReturn(List.of());
+        BuildEvaluationService service = new BuildEvaluationService(repository);
+
+        List<ComponentPart> lowBuild = coreBuild(67, 69);
+        List<ComponentPart> highBuild = coreBuild(98, 100);
+
+        var lowReport = service.evaluate(lowBuild);
+        var highReport = service.evaluate(highBuild);
+
+        assertEquals(true, highReport.overallScore() > lowReport.overallScore());
+        assertEquals(true, highReport.estimatedFps().get("1080p").get("Counter-Strike 2")
+                > lowReport.estimatedFps().get("1080p").get("Counter-Strike 2"));
+    }
+
+    @Test
+    void recommenderSuggestsAnActualHigherBenchmarkSwap() {
+        ComponentPartRepository repository = mock(ComponentPartRepository.class);
+        ComponentPart currentCpu = mock(ComponentPart.class);
+        ComponentPart currentGpu = mock(ComponentPart.class);
+        ComponentPart betterCpu = mock(ComponentPart.class);
+
+        when(currentCpu.getId()).thenReturn(500L);
+        when(currentCpu.getCategory()).thenReturn(ComponentCategory.CPU);
+        when(currentCpu.getName()).thenReturn("Low CPU");
+        when(currentCpu.getBenchmarkScore()).thenReturn(70);
+        when(currentCpu.getSocket()).thenReturn("AM5");
+        when(currentCpu.getTdpWatts()).thenReturn(100);
+        when(currentCpu.getPriceInr()).thenReturn(BigDecimal.valueOf(100));
+
+        when(currentGpu.getId()).thenReturn(600L);
+        when(currentGpu.getCategory()).thenReturn(ComponentCategory.GPU);
+        when(currentGpu.getName()).thenReturn("Low GPU");
+        when(currentGpu.getBenchmarkScore()).thenReturn(80);
+        when(currentGpu.getTdpWatts()).thenReturn(250);
+        when(currentGpu.getPriceInr()).thenReturn(BigDecimal.valueOf(100));
+
+        when(betterCpu.getId()).thenReturn(501L);
+        when(betterCpu.getCategory()).thenReturn(ComponentCategory.CPU);
+        when(betterCpu.getName()).thenReturn("Better CPU");
+        when(betterCpu.getBenchmarkScore()).thenReturn(95);
+        when(betterCpu.getSocket()).thenReturn("AM5");
+        when(betterCpu.getTdpWatts()).thenReturn(170);
+        when(betterCpu.getPriceInr()).thenReturn(BigDecimal.valueOf(100));
+
+        when(repository.findAllByCategoryOrderByBenchmarkScoreDesc(ComponentCategory.CPU))
+                .thenReturn(List.of(betterCpu));
+        when(repository.findAllByCategoryOrderByBenchmarkScoreDesc(ComponentCategory.GPU))
+                .thenReturn(List.of());
+        BuildEvaluationService service = new BuildEvaluationService(repository);
+
+        var report = service.evaluate(List.of(currentCpu, currentGpu));
+
+        assertEquals(1, report.recommendations().size());
+        assertEquals("Better CPU", report.recommendations().get(0).suggestedPart().getName());
+    }
+
+    @Test
     void reportsPowerHeadroomPortsAndRemainingUpgradeSlots() {
         ComponentPartRepository repository = mock(ComponentPartRepository.class);
         when(repository.findAllByCategoryOrderByBenchmarkScoreDesc(any())).thenReturn(List.of());
@@ -51,6 +110,14 @@ class BuildEvaluationServiceTest {
         assertEquals(2, report.ssdBaysRemaining());
         assertEquals(List.of("4 × USB-A (rear)", "2 × USB-A (front)"), report.ioPorts());
         assertEquals("High-refresh 1440p gaming build", report.buildType());
+    }
+
+    private static List<ComponentPart> coreBuild(int cpuScore, int gpuScore) {
+        return List.of(
+                part(ComponentCategory.CPU, "CPU", cpuScore, 100, "AM5", null, null, null,
+                        ComponentPart.HardwareDetails.empty()),
+                part(ComponentCategory.GPU, "GPU", gpuScore, 250, null, null, null, null,
+                        ComponentPart.HardwareDetails.empty()));
     }
 
     private static ComponentPart part(

@@ -6,6 +6,7 @@ import {
   Box,
   Cpu,
   Fan,
+  Gauge,
   HardDrive,
   Layers3,
   MemoryStick,
@@ -38,9 +39,11 @@ export interface ConfiguratorProps {
   parts: PCBuild;
   onSelect: (key: BuildCategory, part: ComponentPart) => void;
   totalPriceInr: number;
+  onEstimate: () => void;
+  estimating: boolean;
 }
 
-export function Configurator({ catalog, parts, onSelect, totalPriceInr }: ConfiguratorProps) {
+export function Configurator({ catalog, parts, onSelect, totalPriceInr, onEstimate, estimating }: ConfiguratorProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const step = steps[activeIndex];
   const selected = parts[step.key];
@@ -125,7 +128,13 @@ export function Configurator({ catalog, parts, onSelect, totalPriceInr }: Config
         <div className="configurator-actions">
           <button type="button" className="step-nav-button" onClick={() => selectStep(activeIndex - 1)} disabled={activeIndex === 0}><ArrowLeft size={15} /> Previous</button>
           <span>{selected ? `${step.label} selected` : "Choose a part to continue"}</span>
-          <button type="button" className="step-nav-button next" onClick={() => selectStep(activeIndex + 1)} disabled={activeIndex === steps.length - 1}>Next category <ArrowRight size={15} /></button>
+          {completed === 8 ? (
+            <button type="button" className="step-nav-button next estimate-build-button" onClick={onEstimate} disabled={estimating}>
+              <Gauge size={14} /> {estimating ? "Estimating…" : "Estimate build"}
+            </button>
+          ) : (
+            <button type="button" className="step-nav-button next" onClick={() => selectStep(activeIndex + 1)} disabled={activeIndex === steps.length - 1}>Next category <ArrowRight size={15} /></button>
+          )}
         </div>
       </div>
       <div className="compatibility-note"><BadgeCheck size={17} /><span>Each part is checked against your current selections as you build.</span></div>

@@ -530,6 +530,18 @@ h1, h2, p { margin-top: 0; }
 .step-nav-button { display: inline-flex; align-items: center; gap: 5px; padding: 7px 8px; color: #c4c9ba; border: 1px solid #373b33; border-radius: 4px; background: #20221d; font-size: 9px; }
 .step-nav-button:disabled { opacity: .4; cursor: not-allowed; }
 .step-nav-button.next { color: var(--lime); border-color: #4a5536; }
+.estimate-build-button {
+  min-height: 34px;
+  padding-inline: 10px;
+  color: #1a2011;
+  border-color: var(--lime);
+  background: var(--lime);
+  font-weight: 700;
+}
+.estimate-build-button:disabled {
+  opacity: .65;
+  cursor: wait;
+}
 
 .assembly-card { padding: 17px; }
 .assembly-progress { padding: 5px 7px; color: #a9bf75; border: 1px solid #38432b; border-radius: 3px; font: 8px "DM Mono", monospace; }
@@ -582,6 +594,8 @@ h1, h2, p { margin-top: 0; }
 .fps-table th:first-child, .fps-table td:first-child { text-align: left; }
 .fps-table th { color: #777d72; font: 8px "DM Mono", monospace; }
 .score-footnote { margin: 8px 0 0; color: #747a6e; font-size: 8px; }
+.score-footnote a { color: #b4cf7d; text-decoration: none; }
+.score-footnote a:hover { text-decoration: underline; }
 .recommendations { padding-top: 13px; }
 .recommendations-head { display: flex; align-items: center; gap: 9px; margin-bottom: 8px; }
 .recommendations-head p { margin: 3px 0 0; color: #9aa091; font-size: 9px; }

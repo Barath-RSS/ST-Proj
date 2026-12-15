@@ -17,37 +17,25 @@ export interface BenchmarkDashboardProps {
   onReevaluate: () => void;
 }
 
-function localScore(parts: PCBuild): number {
-  const values = [parts.cpu, parts.gpu, parts.motherboard, parts.ram, parts.storage, parts.cooler]
-    .filter((part) => part !== null);
-  if (!values.length) return 0;
-  const weighted = values.reduce((sum, part) => sum + part.benchmarkScore, 0) / values.length;
-  return Math.max(0, Math.min(100, Math.round(weighted)));
-}
-
 export function BenchmarkDashboard({ parts, report, evaluating, onUpgrade, onReevaluate }: BenchmarkDashboardProps) {
-  const score = report?.overallScore ?? localScore(parts);
-  const cpuScore = parts.cpu?.benchmarkScore ?? 0;
-  const gpuScore = parts.gpu?.benchmarkScore ?? 0;
-  const gap = Math.abs(cpuScore - gpuScore);
-  const cpuBottleneck = report?.cpuBottleneckPercent ?? (cpuScore < gpuScore ? gap : 0);
-  const gpuBottleneck = report?.gpuBottleneckPercent ?? (gpuScore < cpuScore ? gap : 0);
+  const score = report?.overallScore ?? 0;
+  const cpuBottleneck = report?.cpuBottleneckPercent ?? 0;
+  const gpuBottleneck = report?.gpuBottleneckPercent ?? 0;
   const recommendations = report?.recommendations ?? [];
+  const cpuScore = report ? parts.cpu?.benchmarkScore ?? 0 : 0;
+  const gpuScore = report ? parts.gpu?.benchmarkScore ?? 0 : 0;
 
   const fpsAt = (resolution: "1080p" | "1440p" | "4K", gameIndex: number) => {
-    const serverValue = report?.estimatedFps[resolution]?.[gameScales[gameIndex].title];
-    if (serverValue !== undefined) return serverValue;
-    const gpuBase = gpuScore * gameScales[gameIndex].gpuScale;
-    const cpuBase = cpuScore * gameScales[gameIndex].cpuScale;
-    const resolutionScale = resolution === "1080p" ? 1 : resolution === "1440p" ? 0.72 : 0.44;
-    return parts.cpu && parts.gpu ? Math.round((gpuBase * 1.1 + cpuBase * 0.25) * resolutionScale) : 0;
+    return report?.estimatedFps[resolution]?.[gameScales[gameIndex].title] ?? 0;
   };
 
   return (
     <section className="benchmark-card">
       <div className="benchmark-heading">
         <div><span className="section-kicker">PERFORMANCE, DECODED</span><h2>Benchmark dashboard</h2></div>
-        <button type="button" className="text-button" onClick={onReevaluate} disabled={evaluating}><Gauge size={15} /> {evaluating ? "Updating…" : "Refresh score"}</button>
+        <button type="button" className="text-button" onClick={onReevaluate} disabled={evaluating || Object.values(parts).filter(Boolean).length !== 8}>
+          <Gauge size={15} /> {evaluating ? "Estimating…" : report ? "Re-estimate build" : "Estimate build"}
+        </button>
       </div>
       <div className="benchmark-overview">
         <div className="overall-score">
@@ -97,7 +85,12 @@ export function BenchmarkDashboard({ parts, report, evaluating, onUpgrade, onRee
             <tr key={game.title}><td>{game.title}</td><td>{fpsAt("1080p", index) || "—"}</td><td>{fpsAt("1440p", index) || "—"}</td><td>{fpsAt("4K", index) || "—"}</td></tr>
           ))}</tbody>
         </table>
-        <p className="score-footnote">Scores and FPS are indicative estimates, not live or independently verified benchmarks.</p>
+        <p className="score-footnote">
+          Scores and FPS are curated indicative estimates informed by public PC-builder benchmark references:
+          {" "}<a href="https://www.userbenchmark.com/PCBuilder" target="_blank" rel="noreferrer">UserBenchmark PC Builder</a>
+          {" "}and{" "}<a href="https://www.fusiongaming.in/config" target="_blank" rel="noreferrer">Fusion Gaming PC Configurator</a>.
+          {" "}These are not live retailer or independently verified benchmark results.
+        </p>
       </div>
       <div className="recommendations">
         <div className="recommendations-head"><div className="recommend-icon"><Sparkles size={16} /></div><div><span className="section-kicker">SMART UPGRADE RECOMMENDER</span><p>Small swaps, meaningful gains.</p></div></div>

@@ -154,30 +154,27 @@ function App() {
     [parts],
   );
 
-  useEffect(() => {
-    if (catalog.length === 0) return;
-    let active = true;
-    setEvaluating(true);
-    api.evaluate({ componentIds })
-      .then((nextReport) => {
-        if (active) {
-          setReport(nextReport);
-          setApiError("");
-        }
-      })
-      .catch((error: unknown) => {
-        if (active) setApiError(error instanceof Error ? error.message : "Could not evaluate this build.");
-      })
-      .finally(() => {
-        if (active) setEvaluating(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [catalog.length, componentIds]);
-
   const selectPart = (category: BuildCategory, part: ComponentPart) => {
     setParts((current) => ({ ...current, [category]: part }) as PCBuild);
+    setReport(null);
+  };
+
+  const estimateBuild = async () => {
+    if (componentIds.length !== 8) {
+      setApiError("Select all 8 component categories before estimating the build.");
+      return;
+    }
+    setEvaluating(true);
+    setApiError("");
+    try {
+      const nextReport = await api.evaluate({ componentIds });
+      setReport(nextReport);
+    } catch (error) {
+      setReport(null);
+      setApiError(error instanceof Error ? error.message : "Could not evaluate this build.");
+    } finally {
+      setEvaluating(false);
+    }
   };
 
   const authenticate = async (mode: AuthMode, name: string, email: string, password: string) => {
@@ -229,12 +226,14 @@ function App() {
   const loadSavedBuild = (build: SavedBuild) => {
     setParts(buildFromComponents(build.components));
     setBuildName(build.name);
+    setReport(null);
     setActivePage("builder");
   };
 
   const loadPrebuilt = (nextParts: PCBuild, name: string) => {
     setParts(nextParts);
     setBuildName(name);
+    setReport(null);
     setActivePage("builder");
   };
 
@@ -312,7 +311,14 @@ function App() {
                   <label className="build-name-field">BUILD NAME<input value={buildName} maxLength={120} onChange={(event) => setBuildName(event.target.value)} /></label>
                 </div>
                 <div className="builder-grid">
-                  <Configurator catalog={catalog} parts={parts} onSelect={selectPart} totalPriceInr={totalPriceInr} />
+                  <Configurator
+                    catalog={catalog}
+                    parts={parts}
+                    onSelect={selectPart}
+                    totalPriceInr={totalPriceInr}
+                    onEstimate={() => void estimateBuild()}
+                    estimating={evaluating}
+                  />
                   <aside className="summary-column">
                     <BuildVisualizer parts={parts} totalPriceInr={totalPriceInr} />
                     <section className="total-card">
@@ -339,13 +345,7 @@ function App() {
                   report={report}
                   evaluating={evaluating}
                   onUpgrade={selectPart}
-                  onReevaluate={() => {
-                    setEvaluating(true);
-                    void api.evaluate({ componentIds })
-                      .then(setReport)
-                      .catch((error: unknown) => setApiError(error instanceof Error ? error.message : "Could not evaluate this build."))
-                      .finally(() => setEvaluating(false));
-                  }}
+                  onReevaluate={() => void estimateBuild()}
                 />
               </div>
             )}

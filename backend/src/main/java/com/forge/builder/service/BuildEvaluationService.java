@@ -19,6 +19,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Locale;
 
 @Service
 public class BuildEvaluationService {
@@ -175,11 +176,13 @@ public class BuildEvaluationService {
         for (ComponentPart current : parts) {
             List<ComponentPart> alternatives = componentPartRepository.findAllByCategoryOrderByBenchmarkScoreDesc(current.getCategory());
             for (ComponentPart suggestion : alternatives) {
-                if (suggestion.getId().equals(current.getId()) || suggestion.getBenchmarkScore() <= current.getBenchmarkScore()) continue;
+                if (Objects.equals(suggestion.getId(), current.getId())
+                        || suggestion.getBenchmarkScore() <= current.getBenchmarkScore()) continue;
                 Collection<ComponentPart> swapped = new ArrayList<>(parts);
                 swapped.removeIf(part -> part.getCategory() == current.getCategory());
                 swapped.add(suggestion);
-                if (compatibilityService.validate(swapped).issues().size() > existingIssueCount) continue;
+                var swappedCompatibility = compatibilityService.validate(swapped);
+                if (swappedCompatibility.issues().size() > existingIssueCount) continue;
                 int gain = score(swapped) - currentScore;
                 if (gain <= 0) continue;
                 candidates.add(new UpgradeRecommendationResponse(
@@ -187,7 +190,7 @@ public class BuildEvaluationService {
                         current.getId(),
                         suggestion,
                         gain,
-                        "This swap improves the selected part's benchmark score without adding a compatibility issue."));
+                        upgradeReason(current.getCategory(), current, suggestion)));
                 break;
             }
         }
@@ -195,6 +198,16 @@ public class BuildEvaluationService {
                 .sorted(Comparator.comparingInt(UpgradeRecommendationResponse::scoreGain).reversed())
                 .limit(3)
                 .toList();
+    }
+
+    private static String upgradeReason(
+            ComponentCategory category,
+            ComponentPart current,
+            ComponentPart suggestion) {
+        String categoryName = category.name().charAt(0)
+                + category.name().substring(1).toLowerCase(Locale.ROOT).replace('_', ' ');
+        return categoryName + " upgrade from " + current.getName() + " to "
+                + suggestion.getName() + " adds benchmark performance with no new compatibility issue.";
     }
 
     private static Map<ComponentCategory, ComponentPart> toMap(Collection<ComponentPart> parts) {
