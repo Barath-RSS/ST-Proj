@@ -1,310 +1,1057 @@
 # Forge PC Builder
 
-## Complete Technical Stack and Implementation Document
+# Complete Technical Stack, Architecture, and Implementation Guide
 
-**Document version:** 1.1  
-**Prepared:** 15 December 2026
+**Document version:** 2.0
+**Last updated:** 15 December 2026
+**Repository:** https://github.com/Barath-RSS/ST-Proj
+**Local web:** http://localhost:8081
+**Local API:** http://localhost:8080
 
-## Project Summary
+---
 
-Forge PC Builder is a full-stack PC configuration application for authenticated users. It provides:
+# 1. Project Summary
 
-- PC component selection across CPU, motherboard, RAM, GPU, storage, cooler, PSU, and case categories.
-- Component pricing and estimated build totals.
-- Basic compatibility, power, and PSU checks.
-- Estimated benchmark scores and FPS.
-- Upgrade recommendations.
-- Prebuilt PC templates.
-- Personal saved-build storage.
-- Saved-build search, loading, renaming, comparison, and deletion.
-- Registration, login, JWT sessions, logout, and protected API access.
+Forge PC Builder is a full-stack PC configuration application. It allows an authenticated user to:
 
-Email verification and password-reset features have been intentionally removed. The application now provides only the core account registration and sign-in flows.
+- Select CPU, motherboard, RAM, GPU, storage, cooler, PSU, and case.
+- Check basic socket, RAM, form-factor, GPU-length, and PSU compatibility.
+- Calculate an estimated build total.
+- Estimate TDP, PSU headroom, build score, FPS, bottlenecks, and expansion slots.
+- View compatibility issues and smart upgrade recommendations.
+- Browse prebuilt PC templates.
+- Save, load, rename, compare, search, and delete personal builds.
+- Register and sign in through a JWT-based API.
 
-## Architecture
+The application is designed with three runtime layers:
 
 ```text
-React + TypeScript browser application
-                 |
-                 | REST/JSON and Bearer JWT
-                 v
+React/TypeScript browser application
+              |
+              | HTTP/JSON + Bearer JWT
+              v
 Spring Boot REST API
-                 |
-                 | JPA/Hibernate
-                 v
-PostgreSQL or H2
+              |
+              | JPA/Hibernate
+              v
+PostgreSQL database
 ```
 
-Docker Compose packages PostgreSQL, the Spring Boot API, and an Nginx-hosted React build.
+Docker Compose runs PostgreSQL, Spring Boot, and Nginx in containers.
 
-## Frontend Stack
+Email verification and password reset are intentionally not implemented. The application supports only registration, login, and logout/session handling.
 
-| Technology | Version | Purpose |
-|---|---:|---|
-| React | 18.3.1 | Component-based interface |
-| React DOM | 18.3.1 | Browser rendering |
-| TypeScript | 5.7.2 | Static application typing |
-| Vite | 6.0.1 | Development server and bundler |
-| Tailwind CSS | 3.4.17 | CSS framework configuration |
-| PostCSS | 8.4.49 | CSS transformation |
-| Autoprefixer | 10.4.20 | Browser compatibility prefixes |
-| Lucide React | 0.468.0 | Interface icons |
-| Vitest | 3.2.4 | Frontend unit tests |
+---
 
-The frontend uses React hooks rather than Redux:
+# 2. Complete Technology Stack
 
-- `useState` stores local UI and application state.
-- `useEffect` loads catalog data, validates sessions, and loads saved builds.
-- `useMemo` derives component IDs and total prices.
-
-## Frontend Structure
-
-- `src/main.tsx`: React entry point.
-- `src/App.tsx`: Application routing state, authentication state, and saved-build state.
-- `src/components/AuthPage.tsx`: Login and registration interface.
-- `src/components/Configurator.tsx`: Eight-category PC configuration flow.
-- `src/components/BuildVisualizer.tsx`: Visual PC representation.
-- `src/components/BenchmarkDashboard.tsx`: Performance, PSU, and upgrade dashboard.
-- `src/components/PrebuiltGallery.tsx`: Prebuilt configuration gallery.
-- `src/components/SavedBuildsVault.tsx`: Saved-build management and comparison.
-- `src/services/api.ts`: REST client and JWT/localStorage integration.
-- `src/types/pc.ts`: Domain type definitions.
-- `src/data/catalog.ts`: Catalog and build construction utilities.
-- `src/utils/compatibility.ts`: Frontend compatibility utility.
-- `src/utils/format.ts`: INR formatting.
-- `src/styles.css`: Responsive application design system.
-
-## Frontend API Communication
-
-`src/services/api.ts` performs all REST communication:
-
-1. Uses `VITE_API_BASE_URL`, defaulting to `/api`.
-2. Reads the JWT from `localStorage`.
-3. Adds `Authorization: Bearer <token>` to authenticated requests.
-4. Sends JSON request bodies.
-5. Converts network and HTTP failures into `ApiError`.
-6. Clears credentials and emits `forge:unauthorized` on HTTP 401.
-
-Browser storage:
-
-- `forge-jwt`: JWT bearer token.
-- `forge-email`: Account email.
-- `forge-name`: Account display name.
-
-## Backend Stack
+## 2.1 Frontend
 
 | Technology | Version | Purpose |
 |---|---:|---|
-| Java | 25 | Backend runtime |
-| Spring Boot | 3.5.16 | REST API framework |
+| React | 18.3.1 | Component-based UI and state |
+| React DOM | 18.3.1 | Mounting React in the browser |
+| TypeScript | 5.7.2 | Static typing |
+| Vite | 6.0.1 | Development server and production bundler |
+| Tailwind CSS | 3.4.17 | CSS utility setup |
+| PostCSS | 8.4.49 | CSS processing |
+| Autoprefixer | 10.4.20 | Browser-compatible CSS prefixes |
+| Lucide React | 0.468.0 | Icons |
+| Vitest | 3.2.4 | Frontend unit testing |
+| Native Fetch API | Browser API | REST HTTP calls |
+| localStorage | Browser API | JWT, email, and name storage |
+
+The frontend does not use Redux or React Router. Application navigation is state-based, and application data is stored in React hooks.
+
+## 2.2 Backend
+
+| Technology | Version | Purpose |
+|---|---:|---|
+| Java | 25 | Backend language and runtime |
+| Spring Boot | 3.5.16 | REST API application framework |
 | Maven | 3.9 | Build and dependency management |
-| Spring Web | Spring-managed | REST controllers |
-| Spring Data JPA | Spring-managed | Repository interfaces |
+| Spring Web/MVC | Spring-managed | REST and JSON handling |
+| Spring Data JPA | Spring-managed | Repository/database abstraction |
 | Hibernate | Spring-managed | JPA implementation |
 | Spring Security | Spring-managed | Endpoint protection |
-| BCrypt | Spring-managed | Password hashing |
-| JJWT | 0.12.6 | JWT generation and validation |
+| BCrypt | Spring Security | Password hashing |
+| JJWT | 0.12.6 | JWT signing and parsing |
 | Jakarta Validation | Spring-managed | Request validation |
-| PostgreSQL | 17 Alpine | Production database |
-| H2 | Runtime dependency | Local in-memory database |
+| JUnit 5 | Spring-managed | Backend tests |
+| Mockito | Spring-managed | Mocked unit tests |
 
-## Backend Structure
+## 2.3 Database
 
-- `domain`: JPA entities.
-- `repository`: Spring Data repositories.
-- `service`: Authentication, catalog, evaluation, and saved-build logic.
-- `security`: JWT filter, JWT service, and Spring Security configuration.
-- `web`: REST controllers and exception handling.
-- `web/dto`: Validated request and response records.
+| Database | Runtime | Purpose |
+|---|---|---|
+| PostgreSQL 17 Alpine | Docker Compose | Persistent production-style database |
+| H2 | Local standalone backend | In-memory development and testing |
+| Hibernate/JPA | Spring application | Java entity persistence |
 
-Main entities:
+## 2.4 Deployment
 
-- `User`
-- `ComponentPart`
-- `PrebuiltTemplate`
-- `SavedBuild`
+| Technology | Purpose |
+|---|---|
+| Docker Desktop | Windows container runtime |
+| Docker Compose | Multi-service orchestration |
+| Maven build stage | Compiles the Spring Boot JAR |
+| Eclipse Temurin 25 JRE | Runs the API JAR |
+| Node 22 Alpine | Builds the React bundle |
+| Nginx Alpine | Serves static frontend and proxies `/api` |
 
-## Authentication
+---
 
-### Registration
+# 3. Application Architecture
+
+```text
+src/main.tsx
+    |
+    v
+src/App.tsx
+    |
+    +--> AuthPage
+    +--> Configurator
+    +--> BuildVisualizer
+    +--> BenchmarkDashboard
+    +--> PrebuiltGallery
+    +--> SavedBuildsVault
+    |
+    v
+src/services/api.ts
+    |
+    v
+Nginx /api proxy
+    |
+    v
+Spring Controllers
+    |
+    v
+JWT Filter + Spring Security
+    |
+    v
+Spring Services
+    |
+    v
+Spring Data Repositories
+    |
+    v
+PostgreSQL
+```
+
+The browser never connects directly to a PostgreSQL socket. React communicates only with the REST API.
+
+---
+
+# 4. Frontend Detail
+
+## 4.1 Entry Point
+
+`src/main.tsx` reads `#root` from `index.html`, creates a React root, renders `App`, and enables React StrictMode.
+
+## 4.2 Main State
+
+`src/App.tsx` owns:
+
+- Current page.
+- Catalog.
+- Prebuilt templates.
+- Current component selection.
+- Build name.
+- Saved builds.
+- User identity.
+- Loading and evaluating flags.
+- Server evaluation report.
+- API errors.
+- Success notifications.
+
+React state is shared to child components through props and callbacks.
+
+## 4.3 Authentication Screen
+
+`src/components/AuthPage.tsx` has sign-in and registration modes.
+
+Registration collects name, email, and password.
+
+The frontend enforces:
+
+- Required fields.
+- Valid email format.
+- Name maximum 100 characters.
+- Email maximum 254 characters.
+- Password length of 8–72 characters.
+
+The backend repeats validation independently.
+
+## 4.4 Component Selection
+
+`src/components/Configurator.tsx` defines eight categories:
+
+1. CPU
+2. Motherboard
+3. RAM
+4. GPU
+5. Storage
+6. Cooler
+7. PSU
+8. Case
+
+Each component row shows name, details, benchmark estimate, price, and compatibility status.
+
+Selecting a component:
+
+1. Updates `PCBuild` in `App.tsx`.
+2. Recalculates the frontend total.
+3. Clears the previous server report.
+4. Replaces the previous benchmark values in the UI.
+
+## 4.5 Estimate Build Workflow
+
+Evaluation is staged instead of automatic.
+
+After all eight components are selected:
+
+1. The configurator replaces Next-category navigation with **Estimate build**.
+2. The button becomes disabled and changes to **Estimating…** while waiting.
+3. React sends all component IDs to `/api/builds/evaluate`.
+4. The backend validates IDs and calculates the report.
+5. React stores the report.
+6. The dashboard renders only server-calculated metrics.
+
+Changing any component clears `report`. Old score, FPS, PSU, build type, and expansion information cannot remain displayed as current.
+
+The **Re-estimate build** button calls the same API path for the newly selected components.
+
+## 4.6 Dashboard
+
+`src/components/BenchmarkDashboard.tsx` displays:
+
+- Overall score.
+- CPU/GPU bottleneck gap.
+- Estimated build type.
+- TDP and recommended PSU.
+- PSU headroom percentage.
+- RAM slots remaining.
+- M.2 and SATA slots remaining.
+- SSD/HDD bays remaining.
+- I/O ports.
+- Estimated FPS for Counter-Strike 2, Cyberpunk 2077, Apex Legends, and Baldur's Gate 3.
+- Three compatible upgrade suggestions.
+
+Before estimation, FPS and metric values are not fabricated in the frontend.
+
+## 4.7 Benchmark Disclaimer
+
+The UI states that scores and FPS are curated indicative estimates. They are not:
+
+- Live benchmark measurements.
+- Live retail prices.
+- Guarantees of actual game FPS.
+- Independently verified benchmark results.
+
+Public reference links include UserBenchmark PC Builder and Fusion Gaming Configurator.
+
+## 4.8 Saved Builds
+
+`src/components/SavedBuildsVault.tsx` supports:
+
+- Search.
+- Save.
+- Load.
+- Rename.
+- Delete confirmation.
+- Two-build comparison.
+- Total-price and component summaries.
+
+Saved-build operations call the authenticated REST API.
+
+## 4.9 API Client
+
+`src/services/api.ts` centralizes all network access.
+
+The default API base is:
+
+```text
+VITE_API_BASE_URL ?? /api
+```
+
+The wrapper:
+
+1. Creates browser `Headers`.
+2. Reads `forge-jwt`.
+3. Adds bearer authorization.
+4. Sends JSON.
+5. Detects network failures.
+6. Parses API error messages.
+7. Removes credentials on HTTP 401.
+8. Dispatches `forge:unauthorized`.
+
+---
+
+# 5. Backend in Detail
+
+## 5.1 Application Entry
+
+`ForgeBuilderApplication.java` uses `@SpringBootApplication`.
+
+Spring automatically:
+
+- Scans components.
+- Creates controllers and services.
+- Creates JPA repositories.
+- Configures security.
+- Starts Tomcat.
+- Runs catalog seed logic.
+
+## 5.2 Package Structure
+
+```text
+domain
+  JPA entities
+
+repository
+  Database repository interfaces
+
+service
+  Business logic
+
+security
+  JWT and Spring Security
+
+web
+  REST controllers and exceptions
+
+web/dto
+  Request and response contracts
+```
+
+## 5.3 Controllers
+
+Main controllers:
+
+- `AuthController`
+- `PartsController`
+- `PrebuiltController`
+- `BuildEvaluationController`
+- `SavedBuildController`
+
+Controllers translate HTTP into service calls. Business algorithms stay in services.
+
+`ApiExceptionHandler` converts validation and status exceptions into JSON.
+
+## 5.4 Services
+
+Main services:
+
+- `AuthService`
+- `BuildCompatibilityService`
+- `BuildEvaluationService`
+- `SavedBuildService`
+- `CatalogSeeder`
+- `JwtService`
+
+## 5.5 Repositories
+
+Important repositories:
+
+- `UserRepository`
+- `ComponentPartRepository`
+- `PrebuiltTemplateRepository`
+- `SavedBuildRepository`
+
+Examples:
+
+```text
+findByEmailIgnoreCase
+existsByEmailIgnoreCase
+findAllByCategoryOrderByBenchmarkScoreDesc
+findAllByUserIdOrderByUpdatedAtDesc
+findByIdAndUserId
+```
+
+## 5.6 DTO and Validation
+
+DTO records declare HTTP contracts.
+
+Validated fields include:
+
+- Email format.
+- String length.
+- Password minimum and maximum length.
+- Required names.
+- Required build names.
+- Required component IDs.
+
+Validation happens before services execute.
+
+---
+
+# 6. Authentication in Detail
+
+## 6.1 Registration
 
 `POST /api/auth/register`:
 
-1. Trims and lowercases the email.
-2. Rejects duplicate accounts.
-3. Trims the display name.
-4. Hashes the password with BCrypt.
+1. Trims and lowercases email.
+2. Rejects duplicate emails.
+3. Trims display name.
+4. Hashes password with BCrypt.
 5. Saves the user.
-6. Issues a JWT.
+6. Issues JWT.
+7. Returns email, name, and token.
 
-### Login
+The password hash is persisted. The plaintext password is not.
+
+## 6.2 Login
 
 `POST /api/auth/login`:
 
-1. Normalizes the email.
-2. Finds the account case-insensitively.
-3. Uses BCrypt to compare the password.
-4. Returns the same HTTP 401 response for unknown email and wrong password.
-5. Issues a JWT on success.
+1. Normalizes email.
+2. Loads user.
+3. Compares BCrypt hash.
+4. Returns generic HTTP 401 for unknown email or wrong password.
+5. Issues a fresh JWT on success.
 
-### JWTs
+## 6.3 JWT Structure
 
-JWTs contain:
+Each JWT contains:
 
 - Email subject.
 - Issued-at time.
 - Expiration time.
 - HMAC signature.
 
-The default lifetime is 12 hours. `JWT_SECRET` must contain at least 32 bytes.
+It does not contain the password or password hash.
 
-The JWT filter verifies:
+Default lifetime:
 
-- Signature.
-- Expiration.
-- Account existence.
+```text
+12 hours
+```
 
-After validation, Spring Security receives `ROLE_USER` and a `ForgeUserPrincipal` containing the user ID and email.
+## 6.4 JWT Filter
 
-### Session Startup
+`JwtAuthenticationFilter` runs once for every request:
 
-When React finds a stored JWT, it calls `/api/auth/me`. This replaces browser-cached identity values with server-verified account details.
+1. Reads `Authorization`.
+2. Requires `Bearer `.
+3. Parses and verifies token.
+4. Reads email subject.
+5. Loads account from database.
+6. Creates `ForgeUserPrincipal`.
+7. Creates `ROLE_USER`.
+8. Adds authentication to `SecurityContextHolder`.
 
-### Protected Resources
+Malformed or expired JWTs clear authentication.
 
-Spring Security permits only `/api/auth/**` and H2 console routes without authentication. Other `/api/**` routes require a valid JWT.
+## 6.5 Spring Security Rules
 
-Saved-build operations are owner-scoped:
+Public:
 
-- Listing uses the authenticated user ID.
-- Rename and delete require both build ID and owner ID.
-- Component IDs are checked for duplicates and category uniqueness.
+```text
+/api/auth/**
+/h2-console/**
+```
 
-## API Endpoints
+Protected:
 
-| Method | Endpoint | Authentication | Purpose |
-|---|---|---|---|
-| POST | `/api/auth/register` | Public | Register account |
-| POST | `/api/auth/login` | Public | Login |
-| GET | `/api/auth/me` | Required | Account profile |
-| GET | `/api/parts` | Required | Component catalog |
-| GET | `/api/prebuilds` | Required | Prebuilt catalog |
-| POST | `/api/builds/evaluate` | Required | Evaluate components |
-| GET | `/api/builds` | Required | List saved builds |
-| POST | `/api/builds` | Required | Save a build |
-| PATCH | `/api/builds/{id}` | Required | Rename a build |
-| DELETE | `/api/builds/{id}` | Required | Delete a build |
+```text
+/api/**
+```
 
-## Database
+All application endpoints require authentication except public auth endpoints.
 
-### PostgreSQL
+Sessions are stateless.
 
-Docker Compose runs PostgreSQL 17 Alpine with a named volume:
+CSRF is disabled because bearer JWTs are used rather than cookies.
+
+## 6.6 Browser Session
+
+On successful login or registration:
+
+1. Save token and identity in localStorage.
+2. Load saved builds.
+3. Render authenticated UI.
+
+On reload:
+
+1. Read token.
+2. Call `/api/auth/me`.
+3. Validate account against the server.
+4. Restore identity.
+
+On 401:
+
+1. Remove browser credentials.
+2. Dispatch unauthorized event.
+3. Reset React identity state.
+4. Return to login.
+
+## 6.7 Security Limitations
+
+The app does not currently implement:
+
+- Refresh tokens.
+- JWT revocation.
+- Secure HTTP-only cookies.
+- Password reset.
+- Email verification.
+- Account settings.
+- Login throttling.
+- Account lockout.
+- Admin roles.
+
+LocalStorage JWT storage is simpler but less secure for public deployment than secure cookies.
+
+---
+
+# 7. PostgreSQL Database
+
+## 7.1 Docker Database
+
+Docker Compose runs:
+
+```text
+postgres:17-alpine
+```
+
+The database name is `forge`, and the host exposes port `5432`.
+
+Inside the API container, PostgreSQL uses:
+
+```text
+jdbc:postgresql://db:5432/forge
+```
+
+`db` is Compose network DNS, not a path on the Windows host.
+
+## 7.2 Named Volume
+
+Docker volume:
 
 ```text
 forge-postgres-data
 ```
 
-Hibernate uses `ddl-auto=update` for the PostgreSQL profile.
+It persists:
 
-### H2
+- Accounts.
+- Password hashes.
+- Components.
+- Prebuilt templates.
+- Saved builds.
+- Component relationships.
 
-Local standalone development uses an in-memory H2 database with PostgreSQL compatibility mode.
+Container restart does not destroy data.
 
-The H2 schema is recreated on startup.
+`docker compose down -v` does destroy the volume and database records.
 
-## Docker Deployment
+## 7.3 Tables
 
-Docker Compose defines:
+JPA entities create structures similar to:
 
-- `db`: PostgreSQL 17 database.
-- `api`: Java 25 Spring Boot API.
-- `web`: React build served by Nginx.
+- `app_user`
+- `component_part`
+- `prebuilt_template`
+- `saved_build`
+- `saved_build_components`
+- Additional join/collection tables
 
-The web container exposes port `8081`. Nginx proxies `/api/` to the API container on port `8080`.
+## 7.4 H2 Profile
 
-The API and database containers use automatic restart policies.
+H2 is used by standalone backend development:
 
-Nginx adds:
-
-- `X-Content-Type-Options`
-- `X-Frame-Options`
-- Referrer policy
-- Permissions policy
-- Gzip compression
-
-## Environment Configuration
-
-```dotenv
-POSTGRES_DB=forge
-POSTGRES_USER=forge
-DATABASE_PASSWORD=<strong database password>
-JWT_SECRET=<random secret of at least 32 bytes>
-CORS_ALLOWED_ORIGINS=http://localhost:8081,http://127.0.0.1:8081,http://localhost:5173,http://127.0.0.1:5173
+```text
+jdbc:h2:mem:forge
 ```
 
-## Testing
+It is in-memory and recreated by `create-drop`.
 
-Frontend:
+## 7.5 Hibernate
 
-```powershell
-npm test
+PostgreSQL profile uses:
+
+```properties
+spring.jpa.hibernate.ddl-auto=update
 ```
 
-Production frontend build:
+This updates schema automatically.
+
+Public production deployments should use Flyway or Liquibase migrations instead.
+
+## 7.6 Database Access
+
+Terminal:
 
 ```powershell
-npm run build
+docker compose exec db psql -U forge -d forge
 ```
 
-Backend:
+VS Code:
 
-```powershell
-cd backend
-mvn test
+```text
+Host: 127.0.0.1
+Port: 5432
+Database: forge
+Username: forge
+Password: DATABASE_PASSWORD from .env
+SSL: disabled
 ```
 
-## Running Locally
+---
+
+# 8. Build Evaluation
+
+## 8.1 Catalog Seeding
+
+`CatalogSeeder` runs after Spring startup.
+
+For each seed component:
+
+1. Search category and name.
+2. Update an existing seed if present.
+3. Insert the component if missing.
+4. Seed prebuilt templates after components exist.
+
+The catalog currently contains approximately 160 components.
+
+## 8.2 Component Data
+
+`ComponentPart` stores:
+
+- Category.
+- Name.
+- Details.
+- INR price.
+- Benchmark score.
+- TDP.
+- Socket.
+- RAM type.
+- Form factor.
+- GPU length.
+- PSU capacity.
+- Storage interface.
+- Memory capacity and module count.
+- Expansion slots.
+- I/O ports.
+
+## 8.3 Compatibility
+
+`BuildCompatibilityService` checks:
+
+- CPU socket versus motherboard socket.
+- RAM DDR type versus motherboard.
+- Motherboard form factor versus case.
+- GPU length versus case maximum.
+- PSU capacity versus recommended wattage.
+- Duplicate component categories.
+
+TDP:
+
+```text
+sum of selected component TDP
+```
+
+Recommended PSU:
+
+```text
+ceil(TDP × 1.25 / 50) × 50
+```
+
+## 8.4 Overall Score
+
+CPU contributes 42 percent and GPU 58 percent to the core pair.
+
+The core pair contributes 82 percent to the final score.
+
+Secondary parts contribute 18 percent through their average benchmark score.
+
+The result is bounded from 0 to 100.
+
+## 8.5 Bottleneck
+
+The service compares CPU and GPU benchmark scores:
+
+```text
+gap = abs(CPU - GPU) / max(CPU, GPU) × 100
+```
+
+The lower core component receives the bottleneck label.
+
+## 8.6 FPS
+
+The backend estimates FPS using:
+
+- CPU benchmark score.
+- GPU benchmark score.
+- Game-specific multipliers.
+- Resolution scale.
+
+Resolution factors:
+
+- 1080p: 1.00
+- 1440p: 0.72
+- 4K: 0.44
+
+The values are curated estimates, not live benchmark measurements.
+
+## 8.7 Build Type
+
+- 88+: Enthusiast 4K gaming and creator.
+- 75–87: High-refresh 1440p.
+- 60–74: 1440p gaming/general purpose.
+- Below 60: 1080p/everyday.
+
+## 8.8 Expansion
+
+The report calculates:
+
+- RAM slots remaining.
+- M.2 slots remaining.
+- SATA ports remaining.
+- HDD bays remaining.
+- SSD bays remaining.
+
+## 8.9 Upgrade Recommendations
+
+For each selected component:
+
+1. Get alternatives in the same category.
+2. Skip current and lower-score options.
+3. Replace the category in a copy of the build.
+4. Run compatibility validation.
+5. Reject replacements with more compatibility issues.
+6. Recalculate score.
+7. Keep only positive gains.
+8. Sort and return the top three.
+
+The reason is generated from the current and replacement component names.
+
+---
+
+# 9. Saved Builds
+
+## 9.1 SavedBuild Entity
+
+Each saved build contains:
+
+- ID.
+- Owner user.
+- Name.
+- Created and updated timestamps.
+- Total price.
+- Overall score.
+- Component many-to-many relationship.
+- Optimistic version.
+
+## 9.2 Saving
+
+`POST /api/builds`:
+
+1. Receive component IDs.
+2. Reject duplicates.
+3. Verify that every ID exists.
+4. Reject multiple parts from one category.
+5. Verify the user exists.
+6. Evaluate the build.
+7. Save the build and relationships.
+
+## 9.3 Ownership
+
+List operations filter by user ID.
+
+Rename and delete use:
+
+```text
+findByIdAndUserId(buildId, userId)
+```
+
+Users cannot rename or delete builds owned by another account.
+
+---
+
+# 10. Docker Detail
+
+## 10.1 Compose Services
+
+`compose.yaml` defines:
+
+```text
+db
+api
+web
+```
+
+and a volume:
+
+```text
+forge-postgres-data
+```
+
+## 10.2 Database Container
+
+The database service:
+
+- Uses PostgreSQL Alpine.
+- Publishes port `5432`.
+- Mounts persistent data.
+- Runs health checks with `pg_isready`.
+- Restarts unless stopped.
+
+## 10.3 API Container
+
+The backend Dockerfile:
+
+1. Uses Maven plus Temurin 25 to build.
+2. Copies source and `pom.xml`.
+3. Runs Maven package.
+4. Copies the JAR to an Eclipse Temurin 25 JRE image.
+5. Runs the JAR on port `8080`.
+6. Uses a non-root runtime user.
+
+## 10.4 Web Container
+
+The frontend Dockerfile:
+
+1. Uses Node 22.
+2. Runs `npm ci`.
+3. Runs `npm run build`.
+4. Copies `dist` to Nginx.
+5. Exposes port `80` internally.
+6. Maps host port `8081`.
+
+## 10.5 Nginx
+
+Nginx:
+
+- Serves static React files.
+- Uses `try_files` for SPA fallback.
+- Proxies `/api/` to `http://api:8080`.
+- Adds gzip.
+- Adds security headers.
+- Binds to port `80`.
+
+## 10.6 Docker URLs
+
+Host access:
+
+```text
+Web: http://localhost:8081
+API: http://localhost:8080
+Database: localhost:5432
+```
+
+Container networking:
+
+```text
+api -> db:5432
+web -> api:8080
+```
+
+---
+
+# 11. Security
+
+## 11.1 Password Hashing
+
+BCrypt is used for passwords.
+
+Plaintext passwords are not written to the database.
+
+## 11.2 JWT Storage
+
+JWT and identity values are stored in localStorage.
+
+Potential risk:
+
+- JavaScript access.
+- XSS exposure.
+
+Production would benefit from secure HTTP-only cookies or short-lived JWT plus refresh tokens.
+
+## 11.3 CORS
+
+Allowed origins are set through `CORS_ALLOWED_ORIGINS`.
+
+Allow credentials is false because bearer auth is used.
+
+## 11.4 Secrets
+
+Do not commit:
+
+- `.env`
+- Database password.
+- JWT secret.
+- API credentials.
+
+Only `.env.example` should contain placeholders.
+
+## 11.5 Public Deployment
+
+Before public deployment:
+
+- Enable HTTPS.
+- Add HSTS.
+- Add database migrations.
+- Add refresh/revoke support.
+- Add rate limiting.
+- Add monitoring and backups.
+- Add login throttling.
+- Use a secret manager.
+
+---
+
+# 12. API Reference
+
+| Method | Endpoint | Authentication | Purpose |
+|---|---|---|---|
+| POST | `/api/auth/register` | Public | Create account |
+| POST | `/api/auth/login` | Public | Sign in |
+| GET | `/api/auth/me` | Required | Return account profile |
+| GET | `/api/parts` | Required | Component catalog |
+| GET | `/api/prebuilds` | Required | Prebuilt catalog |
+| POST | `/api/builds/evaluate` | Required | Evaluate a build |
+| GET | `/api/builds` | Required | List saved builds |
+| POST | `/api/builds` | Required | Save a build |
+| PATCH | `/api/builds/{id}` | Required | Rename a build |
+| DELETE | `/api/builds/{id}` | Required | Delete a build |
+
+---
+
+# 13. Run Commands
+
+## Start Complete App
 
 ```powershell
+cd "C:\Users\LAPTOP\OneDrive\Desktop\Proj -"
 docker compose up --build -d
 ```
 
-- Web application: `http://localhost:8081`
-- API: `http://localhost:8080`
+Open `http://localhost:8081`.
 
-Stop containers:
+## Stop
 
 ```powershell
 docker compose down
 ```
 
-Delete database data:
+Delete database:
 
 ```powershell
 docker compose down -v
 ```
 
-## Verified Core Behavior
+## Frontend Development
 
-- Registration succeeds.
-- Login succeeds.
-- Stored JWT identity is server-validated.
-- Protected catalog and build endpoints require authentication.
+```powershell
+docker compose up --build -d db api
+npm ci
+npm run dev
+```
+
+Open `http://localhost:5173`.
+
+## Frontend Checks
+
+```powershell
+npm test
+npm run build
+npm run preview
+```
+
+## Backend Tests
+
+```powershell
+docker run --rm -v "${PWD}\backend:/workspace" -w /workspace maven:3.9-eclipse-temurin-25 mvn test
+```
+
+## Container Logs
+
+```powershell
+docker compose ps
+docker compose logs -f
+docker compose logs -f api
+docker compose logs -f db
+docker compose logs -f web
+```
+
+---
+
+# 14. Testing and Verification
+
+Frontend tests cover:
+
+- Catalog requests.
+- Bearer headers.
+- Registration payload.
+- Saved-build payload.
+- 401 credential clearing.
+- API unavailable errors.
+- Account profile retrieval.
+
+Backend tests cover:
+
+- Authentication.
+- Build evaluation.
+- Catalog seeding.
+- Low versus high component scores.
+- Low versus high FPS.
+- Expansion slots.
+- Upgrade recommendations.
+
+Live verification has confirmed:
+
+- PostgreSQL healthy.
+- Web HTTP 200.
+- Protected API endpoints return 401 without JWT.
+- Registration and login succeed.
 - Catalog loads 160 components.
+- Low/high build reports differ.
 - Saved builds can be created.
-- Saved builds remain owner-scoped.
-- The Docker stack starts with healthy PostgreSQL.
+- Estimate report clears after component changes.
+- Estimate build button has a visible label.
 
-## Remaining Production Work
+---
 
-- Secure HTTP-only cookie sessions or refresh-token support.
-- Login throttling and account lockout.
-- Database migrations through Flyway or Liquibase.
-- HTTPS and public-domain configuration.
-- CI/CD pipeline.
-- Monitoring, backups, and production secrets.
-- Real hardware catalog, pricing, and benchmark sources.
+# 15. Remaining Production Work
+
+- HTTPS and domain setup.
+- Secure session architecture.
+- Refresh tokens or server-side session tokens.
+- Password reset and email verification.
+- Email service provider.
+- Login throttling.
+- Rate limiting.
+- Database migrations.
+- CI/CD.
+- Backups.
+- Monitoring.
+- Real component price data.
+- Real benchmark datasets.
 - Controller and PostgreSQL integration tests.
 
-The current component prices and benchmark values are estimates rather than live retailer or independently verified data.
+Component prices and benchmark values are current curated estimates, not live or independently verified data.
+
+---
+
+# 16. Important Files
+
+| File | Responsibility |
+|---|---|
+| `src/App.tsx` | Main React state and estimate flow |
+| `src/services/api.ts` | REST and JWT client |
+| `src/components/AuthPage.tsx` | Sign-in and registration |
+| `src/components/Configurator.tsx` | Eight-step component selection |
+| `src/components/BenchmarkDashboard.tsx` | Score, FPS, expansion, and upgrades |
+| `src/components/SavedBuildsVault.tsx` | Saved-build management |
+| `src/styles.css` | Complete application styling |
+| `backend/pom.xml` | Java dependencies |
+| `AuthController.java` | Authentication endpoints |
+| `JwtService.java` | JWT creation and parsing |
+| `JwtAuthenticationFilter.java` | JWT request validation |
+| `SecurityConfiguration.java` | Security and CORS |
+| `BuildEvaluationService.java` | Build metrics and recommendations |
+| `CatalogSeeder.java` | Hardware catalog seed |
+| `compose.yaml` | Docker services |
+| `Dockerfile` | Frontend container |
+| `backend/Dockerfile` | API container |
+| `deploy/nginx.conf` | Nginx proxy and SPA routing |
