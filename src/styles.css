@@ -531,21 +531,28 @@ h1, h2, p { margin-top: 0; }
 .step-nav-button:disabled { opacity: .4; cursor: not-allowed; }
 .step-nav-button.next { color: var(--lime); border-color: #4a5536; }
 .estimate-build-button {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
   min-width: 118px;
-  min-height: 34px;
+  min-height: 38px;
   padding: 8px 12px;
   display: inline-flex;
   justify-content: center;
   align-items: center;
   gap: 6px;
   color: #1a2011;
-  border-color: var(--lime);
+  border: 1px solid #d7ff7c;
   background: var(--lime);
   font-size: 10px;
   line-height: 1;
   font-weight: 700;
   white-space: nowrap;
+  text-transform: none;
+  box-shadow: 0 0 12px rgba(201, 243, 106, 0.18);
 }
+.estimate-build-button span { color: #1a2011; }
+.estimate-build-button svg { color: #1a2011; }
 .estimate-build-button:disabled {
   opacity: .65;
   cursor: wait;

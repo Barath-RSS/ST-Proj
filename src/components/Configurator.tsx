@@ -129,7 +129,7 @@ export function Configurator({ catalog, parts, onSelect, totalPriceInr, onEstima
           <button type="button" className="step-nav-button" onClick={() => selectStep(activeIndex - 1)} disabled={activeIndex === 0}><ArrowLeft size={15} /> Previous</button>
           <span>{selected ? `${step.label} selected` : "Choose a part to continue"}</span>
           {completed === 8 ? (
-            <button type="button" className="step-nav-button next estimate-build-button" onClick={onEstimate} disabled={estimating} aria-label={estimating ? "Estimating build" : "Estimate build"}>
+            <button type="button" className="estimate-build-button" onClick={onEstimate} disabled={estimating} aria-label={estimating ? "Estimating build" : "Estimate build"}>
               <Gauge size={14} aria-hidden="true" />
               <span>{estimating ? "Estimating…" : "Estimate build"}</span>
             </button>
