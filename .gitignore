@@ -1,0 +1,9 @@
+.env
+.env.*
+!.env.example
+backend/target/
+node_modules/
+dist/
+.tsupgrader/
+.vscode/
+tsconfig.tsbuildinfo
