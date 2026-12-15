@@ -7,6 +7,8 @@ RUN mvn -B -DskipTests package && cp target/pc-builder-api-*.jar app.jar
 FROM eclipse-temurin:25-jre
 WORKDIR /app
 COPY --from=build /workspace/app.jar app.jar
+COPY docker-entrypoint.sh /docker-entrypoint.sh
+RUN chmod +x /docker-entrypoint.sh
 USER 10001
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "app.jar"]
+ENTRYPOINT ["/docker-entrypoint.sh"]

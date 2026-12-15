@@ -8,7 +8,19 @@ import type {
   SavedBuild,
 } from "../types/pc";
 
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? "/api").replace(/\/$/, "");
+declare global {
+  interface Window {
+    __FORGE_CONFIG__?: {
+      apiBaseUrl?: string;
+    };
+  }
+}
+
+const API_BASE_URL = (
+  (typeof window !== "undefined" ? window.__FORGE_CONFIG__?.apiBaseUrl : undefined)
+  ?? import.meta.env.VITE_API_BASE_URL
+  ?? "/api"
+).replace(/\/$/, "");
 const TOKEN_KEY = "forge-jwt";
 const EMAIL_KEY = "forge-email";
 const NAME_KEY = "forge-name";
